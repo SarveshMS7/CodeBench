@@ -55,7 +55,13 @@ Designed for one local user. No authentication, direct GitHub sync, file hosting
 
 Six automated domain tests cover invalid URLs, links, uniqueness, historical snapshots and comparison outcomes. The Chromium smoke workflow analyzes sindresorhus/is and expressjs/express on GitHub, imports both suites, creates two runs and a finding, and checks for regression. To reproduce, install Chromium with npx playwright install chromium, start a fresh demo server, then run node smoke.mjs in another terminal. It creates synthetic data and replaces overview.png. Never run it on real records.
 
-The production build, domain suite and Chromium smoke workflow passed using demo storage in the build workspace. MongoDB startup was denied by the workspace, so database persistence still needs independent verification. No live Code0 results are included.
+The production build and domain suite have passed. The Chromium smoke workflow passed using demo storage in the original build workspace. Docker and MongoDB persistence were independently verified on 2026-12-20 with healthy containers and a marker surviving container recreation. No live Code0 results are included.
+
+To capture application workflows, start Docker Compose and run `node scripts/capture-screenshots.mjs` from the repository root. The script uses installed Chrome by default; set `CHROME` to its executable path if needed. It saves 1440 × 900 desktop captures and a 390 × 844 mobile capture in `docs/screenshots/`, then verifies each file and its dimensions. It imports two public repositories and creates clearly labelled illustrative Runs and Findings in the persistent workspace; it does not delete or overwrite existing records. These are not live Code0 results.
+
+## Assessment evidence
+
+Current assessment reports and the source-grounded Code0 QA plan are in [`assessment/`](assessment/PROGRESS_CHECKLIST.md). This checkout has a recorded passing 9-test suite, passing production build, healthy Docker services, and passing MongoDB container-recreation persistence check. Code0 activities and functional QA cases remain unexecuted until genuine Code0 interactions are recorded. Do not treat planned expectations as observed Code0 results.
 
 ## AI development log
 
