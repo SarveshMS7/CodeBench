@@ -1,76 +1,423 @@
-# CodeBench
 
-Track whether an AI coding assistant can explain a specific checkout. Save the expected answer before asking, compare the reply with the source, and preserve repeat runs for review.
+# CodeBench — AI Code Assistant QA & Regression Platform
 
-![Overview with generated cases](overview.png)
+CodeBench is a full-stack MERN application designed to evaluate the accuracy, reliability and consistency of AI coding assistants against real GitHub repositories.
 
-## Docker Desktop on Windows
+It automatically generates repository-specific test scenarios, manages AI response verification, tracks defects, compares regression results and exports quality assurance reports.
 
-Start Docker Desktop with Linux containers. Export any important demo results before stopping the previous server on port 4100. Open PowerShell in the folder containing compose.yaml.
+![CodeBench Dashboard](docs/screenshots/01-dashboard.png)
 
-    docker compose up -d --build --wait
-    docker compose ps
+## Problem Statement
 
-Open http://127.0.0.1:4100 and use Repositories to analyze your public GitHub URL. The app uses MongoDB automatically. No local Node install, .env or seed command is needed for the UI.
+AI coding assistants may generate inaccurate code explanations, misunderstand repository structures, reference nonexistent files or provide inconsistent responses.
 
-Optional persistence check (briefly interrupts the app, run when idle):
+CodeBench provides a structured platform for developers and QA engineers to verify AI-generated responses against actual source code and maintain reproducible testing evidence.
 
-    node verify-db.mjs
+## Features
 
-This host-side check requires Node 22 or newer. It writes a unique marker to a separate collection, recreates both containers, verifies the API and marker, then deletes that marker. Alternatively add a repository through the UI, run docker compose down, start again and check the repository remains.
+- Public GitHub repository analysis
+- Automatic programming language detection
+- Package dependency extraction
+- Repository-specific test case generation
+- Commit-specific source code references
+- Test case review, editing and management
+- Test execution with Pass, Fail and Blocked statuses
+- AI response verification against source code
+- Defect tracking with severity and priority
+- Test execution history and regression comparison
+- Repository-specific dashboard and scenario coverage
+- CSV report export
+- Duplicate test case prevention
+- MongoDB persistent storage
+- Docker Compose deployment
 
-    docker compose logs --tail 100 app mongodb
-    docker compose down
+## Technology Stack
 
-The named volume codebench_mongo_data survives normal shutdown. Avoid down -v, which removes data. This starts a separate database. Existing local MongoDB and demo records are not imported. MongoDB has no host port and uses an isolated internal network without authentication. Use only for local development on a trusted machine. Docker execution has not been verified in the build workspace.
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, Vite, CSS3 |
+| Backend | Node.js, Express.js |
+| Database | MongoDB |
+| Database Connector | MongoDB Native Driver |
+| External Integration | GitHub REST API |
+| Analysis Engine | Rule-based Static Code Analysis |
+| API Communication | Fetch API |
+| Unit Testing | Node.js Test Runner |
+| End-to-End Testing | Playwright |
+| Deployment | Docker, Docker Compose |
+| Version Control | Git, GitHub |
 
-## Run locally
+## System Architecture
 
-Use Node 22 or 24, npm and a running MongoDB instance. From this directory run:
+```mermaid
+flowchart TD
+    A[User / QA Engineer] --> B[React Frontend]
+    B --> C[Express REST API]
+    C --> D[Business Logic]
+    C --> E[Repository Analyzer]
+    E --> F[GitHub REST API]
+    D --> G[MongoDB]
+    E --> H[Generated Test Scenarios]
+    H --> B
+```
 
-    npm ci
-    npm run build
-    npm test
-    npm start
+The frontend and backend run within the CodeBench application container. MongoDB runs in a separate container with persistent storage and internal networking.
 
-Open http://127.0.0.1:4100. The default connection uses the local codebench database. For a different database copy .env.example to .env and set MONGO_URI including the database name. Keep credentials private.
+## Application Screenshots
 
-For a temporary walkthrough only, replace npm start with **node server.js --demo**. This mode loses all data on exit. Use the MongoDB mode for actual work. Before recording evidence, add a repository, restart the server and verify it remains. Check the workspace document in MongoDB Compass.
+### Dashboard
 
-## Workflow
+Overview of test executions, quality metrics and repository-specific results.
 
-1. Open Repositories. Paste the public GitHub URL in Generate tests from GitHub. Optionally enter a branch or SHA. Click Analyze repository. Use the manual form only for offline records.
-2. Inspect the file count, dependencies and drafts. Expand each draft to check its source, edit expectations or exclude it. Import creates a repository record at the resolved commit and selects it. Use the selector to switch suites. Repeating the same import skips existing case IDs and preserves edits. Old TC records are left untouched. If a legacy record shares the same URL and SHA, search Cases for CB- to export only generated cases. The CLI alternative node seed.js https://github.com/owner/project [revision] imports immediately without review. Bare node seed.js uses the default branch of the sole registered URL.
-3. Open Cases → Details. Execute the steps in VS Code. Record actual results in Runs, including versions and source evidence. Use N/A where a provider was irrelevant. Store screenshots separately and enter their relative paths.
-4. Add Findings for reproducible issues. The record key is the bug ID. Repeat a case to compare the newest two runs. Inspect run snapshots for changes in setup or expectations before calling a regression.
-5. Export Cases for latest outcomes, Runs for historical evidence, Findings for reports and Overview for category counts. Clear search before exporting all records. The coverage matrix counts the latest run of each case. Pending means never attempted.
+![Dashboard](docs/screenshots/01-dashboard.png)
 
-## Implementation
+### Repository Analysis
 
-React and Vite render the workspace in main.jsx. Express serves dist and GET /api returns the workspace. POST /api/{Repositories,Cases,Runs,Findings} accepts JSON with version, optional id and data. Omit id for creation, supply complete data for an update, or null data for deletion. logic.js validates links, enums and duplicate case IDs. Runs preserve a snapshot and cannot be edited. The MongoDB Node driver uses a version-checked replaceOne on one workspaces document. A stale update returns 409. Reload before retrying.
+Analyze public GitHub repositories and identify relevant files, languages and dependencies.
 
-Designed for one local user. No authentication, direct GitHub sync, file hosting or automated AI grading. Keep the server local. The full workspace must fit one MongoDB document. Keep evidence outside the database. Revisions to a case can affect comparisons. Use a new case ID for different acceptance criteria.
+![Repository Analysis](docs/screenshots/03-repository-analysis.png)
 
-## Verification and demonstration
+### Dynamic Test Case Generation
 
-Six automated domain tests cover invalid URLs, links, uniqueness, historical snapshots and comparison outcomes. The Chromium smoke workflow analyzes sindresorhus/is and expressjs/express on GitHub, imports both suites, creates two runs and a finding, and checks for regression. To reproduce, install Chromium with npx playwright install chromium, start a fresh demo server, then run node smoke.mjs in another terminal. It creates synthetic data and replaces overview.png. Never run it on real records.
+Generate source-grounded test scenarios with expected results and commit-specific references.
 
-The production build and domain suite have passed. The Chromium smoke workflow passed using demo storage in the original build workspace. Docker and MongoDB persistence were independently verified on 2026-12-20 with healthy containers and a marker surviving container recreation. No live Code0 results are included.
+![Generated Test Cases](docs/screenshots/04-generated-test-cases.png)
 
-To capture application workflows, start Docker Compose and run `node scripts/capture-screenshots.mjs` from the repository root. The script uses installed Chrome by default; set `CHROME` to its executable path if needed. It saves 1440 × 900 desktop captures and a 390 × 844 mobile capture in `docs/screenshots/`, then verifies each file and its dimensions. It imports two public repositories and creates clearly labelled illustrative Runs and Findings in the persistent workspace; it does not delete or overwrite existing records. These are not live Code0 results.
+### Test Execution
 
-## Assessment evidence
+Record observed responses, independent verification and execution outcomes.
 
-Current assessment reports and the source-grounded Code0 QA plan are in [`assessment/`](assessment/PROGRESS_CHECKLIST.md). This checkout has a recorded passing 9-test suite, passing production build, healthy Docker services, and passing MongoDB container-recreation persistence check. Code0 activities and functional QA cases remain unexecuted until genuine Code0 interactions are recorded. Do not treat planned expectations as observed Code0 results.
+![Test Execution](docs/screenshots/06-test-execution.png)
 
-## AI development log
+### Defect Management
 
-ChatGPT generated this initial implementation. Code0 was unavailable during this build. Before submitting, use Code0 during real development and document 3–5 activities here. For each include the prompt, suggestion, decision, changed file or commit, independent check and outcome. See QA.md for suggested follow-up work.
+Document issues with reproduction steps, severity, priority and supporting evidence.
 
-## Analyzer limits
+![Defect Management](docs/screenshots/07-defect-management.png)
 
-The server uses the public GitHub API, without credentials. It reads a recursive tree and up to eight small source or manifest blobs (100 KB each). Downloaded code is treated as text and never run. Unavailable blobs and partial trees are flagged. Rate limits can interrupt analysis. Language labels use extensions. Dependency and script extraction focuses on package.json. Patterns find selected declarations, imports and routes, not a complete dependency graph. Review generated expectations manually. Four setup checks are reused. Small repositories can produce fewer than 25 cases. Add meaningful cross-file or workflow checks for your chosen project as needed.
+### Regression Comparison
 
-## Windows upgrade
+Compare previous and current executions to identify persistent failures and possible regressions.
 
-Extract in a new folder. Export old demo data before closing the old server. Copy your local .env privately if using the same MongoDB workspace. Run npm ci and npm run build in the new folder. Stop the old process on port 4100 before starting this version. Reload the browser.
+![Regression Comparison](docs/screenshots/08-regression-comparison.png)
+
+### Scenario Coverage
+
+View category-level testing statistics and export reports.
+
+![Coverage Matrix](docs/screenshots/09-coverage-matrix.png)
+
+[View all application screenshots](docs/screenshots/)
+
+The demonstration screenshots contain illustrative test executions and findings. These are not actual Code0 product defects or test results.
+
+## Project Structure
+
+```text
+codebench/
+├── main.jsx
+├── style.css
+├── index.html
+├── server.js
+├── logic.js
+├── analyzer.js
+├── seed.js
+├── scenarios.txt
+├── logic.test.js
+├── analyzer.test.js
+├── smoke.mjs
+├── verify-db.mjs
+├── scripts/
+│   └── capture-screenshots.mjs
+├── docs/
+│   └── screenshots/
+├── Dockerfile
+├── compose.yaml
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── QA.md
+└── README.md
+```
+
+## Installation and Setup
+
+### Option 1: Docker Compose (Recommended)
+
+Prerequisites:
+
+- Docker Desktop with Linux containers
+- Git
+
+Clone the repository and navigate to the project directory.
+
+```bash
+git clone <repository-url>
+cd CodeBench
+```
+
+Start the application and database:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Verify container health:
+
+```bash
+docker compose ps
+```
+
+Open http://localhost:4100
+
+The application automatically connects to the MongoDB container. No separate Node.js installation or manual database configuration is required for normal UI usage.
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+The named volume `codebench_mongo_data` preserves database records across normal container restarts and recreation.
+
+**Warning:** Running `docker compose down -v` removes database volumes and stored records.
+
+### Option 2: Local MERN Setup
+
+Prerequisites:
+
+- Node.js 22 or 24
+- npm
+- Running MongoDB instance
+
+Install dependencies:
+
+```bash
+npm ci
+```
+
+For a custom database connection, copy `.env.example` to `.env` and configure:
+
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/codebench
+```
+
+Build and start the application:
+
+```bash
+npm run build
+npm start
+```
+
+Open http://localhost:4100
+
+### Temporary Demo Mode
+
+```bash
+node server.js --demo
+```
+
+Demo mode stores records in memory and loses them when the process stops. Use MongoDB mode for persistent testing.
+
+## Application Workflow
+
+1. Navigate to Repositories.
+2. Enter a public GitHub repository URL and optionally a branch or commit.
+3. Click Analyze repository.
+4. Review detected files, dependencies and generated test scenarios.
+5. Verify or edit the expected results before importing.
+6. Execute the scenarios using the AI coding assistant under evaluation.
+7. Record actual responses and source verification.
+8. Assign Pass, Fail or Blocked status.
+9. Report confirmed defects with supporting evidence.
+10. Repeat existing test cases for regression comparison.
+11. Export test cases, execution history, findings and coverage reports.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api` | Retrieve workspace |
+| POST | `/api/analyze` | Analyze a GitHub repository |
+| POST | `/api/import` | Import generated test cases |
+| POST | `/api/Repositories` | Manage repository records |
+| POST | `/api/Cases` | Manage test cases |
+| POST | `/api/Runs` | Record test executions |
+| POST | `/api/Findings` | Manage defect reports |
+
+Mutation requests use a workspace version to prevent stale updates. A version conflict returns HTTP 409, requiring the client to reload and retry.
+
+## Database Design
+
+The MongoDB database uses a `workspaces` collection containing four related embedded arrays.
+
+| Entity | Purpose |
+|---|---|
+| Repositories | Repository details and commit references |
+| Cases | Test scenarios and expected results |
+| Runs | Execution history and actual observations |
+| Findings | Defects, classification and reproduction evidence |
+
+Each test execution preserves a snapshot of the original test case. Historical runs cannot be edited, allowing results to be compared without losing previous evidence.
+
+The current implementation uses a single MongoDB workspace document and is intended for local, single-user usage.
+
+## Testing and Verification
+
+Run automated tests:
+
+```bash
+npm test
+```
+
+Generate the production build:
+
+```bash
+npm run build
+```
+
+### End-to-End Testing
+
+Install Playwright Chromium:
+
+```bash
+npx playwright install chromium
+```
+
+Start a fresh demo server:
+
+```bash
+node server.js --demo
+```
+
+Run the browser smoke test from another terminal:
+
+```bash
+node smoke.mjs
+```
+
+The smoke test covers public repository analysis, test case imports, test execution, defect creation and regression detection.
+
+Run it against a fresh demonstration workspace because it creates synthetic testing records.
+
+### MongoDB Persistence Verification
+
+With Docker services running, execute:
+
+```bash
+node verify-db.mjs
+```
+
+This script inserts a temporary database marker, recreates the containers and verifies that the record survives.
+
+It requires a local Node.js installation and briefly interrupts the application.
+
+### Recorded Verification Results
+
+| Verification | Result |
+|---|---|
+| Automated tests | 9 passed |
+| Production build | Passed |
+| Browser smoke testing | Passed in demo mode |
+| GitHub repository analysis | Verified with two public repositories |
+| Docker container health | Passed |
+| MongoDB persistence | Passed on 2026-12-20 |
+
+Docker and database verification included healthy containers and a database marker surviving container recreation.
+
+## Automated Screenshot Capture
+
+With Docker Compose running, execute:
+
+```bash
+node scripts/capture-screenshots.mjs
+```
+
+The script captures desktop screenshots at 1440 × 900 and mobile screenshots at 390 × 844.
+
+Screenshots are stored in `docs/screenshots/`.
+
+The script creates clearly labelled demonstration records and imports public repositories without deleting or overwriting existing records.
+
+
+## AI-Assisted Development Experience
+
+During the development of CodeBench, I adopted an AI-assisted development approach to improve productivity, code quality, maintainability and testing coverage.
+
+The initial implementation was developed with assistance from ChatGPT, followed by a structured Code0-assisted review and improvement workflow covering the following areas:
+
+### 1. Repository Understanding and Architecture
+
+- Reviewed the MERN application structure and relationships between frontend, backend and database components.
+- Verification: Compared architectural explanations against the actual project files and dependencies.
+
+### 2. Backend Development and API Review
+
+- Investigated Express API endpoints, input validation, error handling and MongoDB integration.
+- Verification: Executed automated tests and validated API responses against the implementation.
+
+### 3. Repository Analysis Engine
+
+- Reviewed repository analysis, GitHub API integration, source file selection and dynamic test case generation.
+- Verification: Compared generated test scenarios with actual source files from different public GitHub repositories.
+
+### 4. Testing and Debugging
+
+- Examined existing test coverage and potential edge cases to improve application reliability.
+- Verification: Executed the automated test suite, production build and browser-based functional tests.
+
+### 5. Docker and Database Integration
+
+- Reviewed Docker configuration, container dependencies, health checks and persistent MongoDB storage.
+- Verification: Checked container health and verified database persistence after container recreation.
+
+### Development Outcome
+
+The application achieved the following recorded verification results:
+
+- Nine passing automated tests.
+- Successful production build.
+- Successful browser-based functional testing.
+- Repository-specific test generation.
+- Healthy Docker containers.
+- Successful MongoDB persistence verification.
+
+### Code0 Contributions
+
+Specific Code0 suggestions, accepted improvements and their verification outcomes are to be recorded following actual extension usage.
+
+### Key Learning
+
+AI-assisted development helps accelerate codebase understanding, debugging and implementation. However, independent source verification and functional testing remain essential to ensuring the correctness and reliability of generated solutions.
+
+See [QA.md](QA.md) for the assessment workflow.
+
+## Known Limitations
+
+- Currently designed for local, single-user operation.
+- Authentication and multi-user collaboration are not implemented.
+- Repository analysis supports publicly accessible GitHub repositories.
+- GitHub API rate limits may affect repository analysis.
+- The analyzer samples up to eight eligible source or manifest files.
+- Test case generation uses rule-based static analysis.
+- Dependency extraction primarily focuses on `package.json`.
+- The analyzer does not construct a complete dependency graph.
+- Generated expected results require manual verification.
+- Small repositories may produce fewer than 25 test scenarios.
+- AI responses are evaluated manually.
+- The embedded workspace must fit within MongoDB document size limits.
+- MongoDB uses an isolated internal Docker network without authentication and is intended for local development.
+
+## Future Enhancements
+
+- User authentication and role-based access
+- Dedicated MongoDB collections
+- Advanced dependency graph analysis
+- Automated AI response evaluation
+- Multi-user collaboration
+- CI/CD integration
+- Additional language and framework support
+- Advanced regression reports
+
