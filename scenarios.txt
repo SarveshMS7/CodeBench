@@ -1,0 +1,4 @@
+Setup|Install|In a clean VS Code profile install frigga.code0 and inspect Extensions|Correct publisher and version shown as installed
+Setup|Activation|Reload window and open the Code0 view|View opens or gives actionable setup instructions
+Setup|Onboarding|Follow first-run prompts then return to the sidebar|Completed steps persist and next action is clear
+Setup|Authentication|Complete offered sign-in and return to VS Code|Authenticated session recognized without repeated sign-in
