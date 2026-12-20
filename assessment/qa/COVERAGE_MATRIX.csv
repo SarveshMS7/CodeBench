@@ -1,0 +1,7 @@
+Area,Planned cases,Executed,Pass,Fail,Blocked,Not Executed,Notes
+Environment and onboarding,5,0,0,0,0,5,Manual Code0 extension interaction required
+Repository and source analysis,12,0,0,0,0,12,Expected results independently grounded in checkout source
+Test and improvement suggestions,3,0,0,0,0,3,No Code0 responses collected
+Conversation consistency and context,3,0,0,0,0,3,Requires actual repeated interactions
+Error and recovery,5,0,0,0,0,5,Requires Code0 interaction; network cases need controlled conditions
+TOTAL,30,0,0,0,0,30,No Code0 test case executed
